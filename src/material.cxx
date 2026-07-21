@@ -43,3 +43,53 @@ double sensible_specific_heat(
   );
 }
 
+
+double sensible_specific_enthalpy(
+    const MaterialType material,
+    const double temperature)
+{
+  constexpr double reference_temperature = 293.15;
+  constexpr double heat_capacity_slope = 0.15;
+  constexpr double maximum_heat_capacity = 1000.0;
+
+  const double reference_heat_capacity =
+      material == MaterialType::Powder
+          ? 650.0
+          : 600.0;
+
+  if (temperature <= reference_temperature) {
+    return reference_heat_capacity *
+        (temperature - reference_temperature);
+  }
+
+  const double clamp_temperature =
+      reference_temperature +
+      (maximum_heat_capacity - reference_heat_capacity) /
+          heat_capacity_slope;
+
+  const double linear_upper_temperature =
+      std::min(
+          temperature,
+          clamp_temperature
+      );
+
+  const double delta_temperature =
+      linear_upper_temperature -
+      reference_temperature;
+
+  double enthalpy =
+      reference_heat_capacity *
+          delta_temperature +
+      0.5 *
+          heat_capacity_slope *
+          delta_temperature *
+          delta_temperature;
+
+  if (temperature > clamp_temperature) {
+    enthalpy +=
+        maximum_heat_capacity *
+        (temperature - clamp_temperature);
+  }
+
+  return enthalpy;
+}
