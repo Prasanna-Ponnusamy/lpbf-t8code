@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<VTKFile type="PUnstructuredGrid" version="0.1" byte_order="LittleEndian">
+  <PUnstructuredGrid GhostLevel="0">
+    <PPoints>
+      <PDataArray type="Float32" Name="Position" NumberOfComponents="3" format="ascii"/>
+    </PPoints>
+    <PPointData Scalars="laser_distance_points,laser_profile_points,centroid_x_points,centroid_y_points,centroid_z_points">
+      <PDataArray type="Float32" Name="laser_distance_points" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile_points" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_x_points" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_y_points" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_z_points" format="ascii"/>
+    </PPointData>
+    <PCellData Scalars="treeid,mpirank,level,element_id,laser_distance,laser_profile,centroid_x,centroid_y,centroid_z">
+      <PDataArray type="Int32" Name="treeid" format="ascii"/>
+      <PDataArray type="Int32" Name="mpirank" format="ascii"/>
+      <PDataArray type="Int32" Name="level" format="ascii"/>
+      <PDataArray type="Int32" Name="element_id" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_distance" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_x" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_y" format="ascii"/>
+      <PDataArray type="Float32" Name="centroid_z" format="ascii"/>
+    </PCellData>
+    <Piece Source="lpbf_laser_0002_0000.vtu"/>
+    <Piece Source="lpbf_laser_0002_0001.vtu"/>
+    <Piece Source="lpbf_laser_0002_0002.vtu"/>
+    <Piece Source="lpbf_laser_0002_0003.vtu"/>
+  </PUnstructuredGrid>
+</VTKFile>

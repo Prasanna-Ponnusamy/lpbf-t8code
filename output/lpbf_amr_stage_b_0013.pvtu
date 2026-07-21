@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<VTKFile type="PUnstructuredGrid" version="0.1" byte_order="LittleEndian">
+  <PUnstructuredGrid GhostLevel="0">
+    <PPoints>
+      <PDataArray type="Float32" Name="Position" NumberOfComponents="3" format="ascii"/>
+    </PPoints>
+    <PPointData Scalars="temperature_K_points,material_id_0_substrate_1_powder_points,laser_profile_points,distance_to_laser_mm_points">
+      <PDataArray type="Float32" Name="temperature_K_points" format="ascii"/>
+      <PDataArray type="Float32" Name="material_id_0_substrate_1_powder_points" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile_points" format="ascii"/>
+      <PDataArray type="Float32" Name="distance_to_laser_mm_points" format="ascii"/>
+    </PPointData>
+    <PCellData Scalars="treeid,mpirank,level,element_id,temperature_K,material_id_0_substrate_1_powder,laser_profile,distance_to_laser_mm">
+      <PDataArray type="Int32" Name="treeid" format="ascii"/>
+      <PDataArray type="Int32" Name="mpirank" format="ascii"/>
+      <PDataArray type="Int32" Name="level" format="ascii"/>
+      <PDataArray type="Int32" Name="element_id" format="ascii"/>
+      <PDataArray type="Float32" Name="temperature_K" format="ascii"/>
+      <PDataArray type="Float32" Name="material_id_0_substrate_1_powder" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile" format="ascii"/>
+      <PDataArray type="Float32" Name="distance_to_laser_mm" format="ascii"/>
+    </PCellData>
+    <Piece Source="lpbf_amr_stage_b_0013_0000.vtu"/>
+  </PUnstructuredGrid>
+</VTKFile>

@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<VTKFile type="PUnstructuredGrid" version="0.1" byte_order="LittleEndian">
+  <PUnstructuredGrid GhostLevel="0">
+    <PPoints>
+      <PDataArray type="Float32" Name="Position" NumberOfComponents="3" format="ascii"/>
+    </PPoints>
+    <PPointData Scalars="temperature_K_points,conductivity_W_per_mK_points,specific_heat_J_per_kgK_points,laser_profile_points,volumetric_source_W_per_m3_points,heating_rate_K_per_s_points,conduction_rate_K_per_s_points">
+      <PDataArray type="Float32" Name="temperature_K_points" format="ascii"/>
+      <PDataArray type="Float32" Name="conductivity_W_per_mK_points" format="ascii"/>
+      <PDataArray type="Float32" Name="specific_heat_J_per_kgK_points" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile_points" format="ascii"/>
+      <PDataArray type="Float32" Name="volumetric_source_W_per_m3_points" format="ascii"/>
+      <PDataArray type="Float32" Name="heating_rate_K_per_s_points" format="ascii"/>
+      <PDataArray type="Float32" Name="conduction_rate_K_per_s_points" format="ascii"/>
+    </PPointData>
+    <PCellData Scalars="treeid,mpirank,level,element_id,temperature_K,conductivity_W_per_mK,specific_heat_J_per_kgK,laser_profile,volumetric_source_W_per_m3,heating_rate_K_per_s,conduction_rate_K_per_s">
+      <PDataArray type="Int32" Name="treeid" format="ascii"/>
+      <PDataArray type="Int32" Name="mpirank" format="ascii"/>
+      <PDataArray type="Int32" Name="level" format="ascii"/>
+      <PDataArray type="Int32" Name="element_id" format="ascii"/>
+      <PDataArray type="Float32" Name="temperature_K" format="ascii"/>
+      <PDataArray type="Float32" Name="conductivity_W_per_mK" format="ascii"/>
+      <PDataArray type="Float32" Name="specific_heat_J_per_kgK" format="ascii"/>
+      <PDataArray type="Float32" Name="laser_profile" format="ascii"/>
+      <PDataArray type="Float32" Name="volumetric_source_W_per_m3" format="ascii"/>
+      <PDataArray type="Float32" Name="heating_rate_K_per_s" format="ascii"/>
+      <PDataArray type="Float32" Name="conduction_rate_K_per_s" format="ascii"/>
+    </PCellData>
+    <Piece Source="lpbf_variable_material_0009_0000.vtu"/>
+  </PUnstructuredGrid>
+</VTKFile>

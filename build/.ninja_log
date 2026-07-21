@@ -1,0 +1,8 @@
+# ninja log v5
+2	2593	1784662270543617096	CMakeFiles/lpbf_mesh.dir/src/main.cxx.o	e122695b0286934c
+4	1132	1784662403411737387	CMakeFiles/lpbf_mesh.dir/src/material.cxx.o	8db2a62dc07dceaf
+1132	2326	1784662404607738449	CMakeFiles/lpbf_mesh.dir/src/laser.cxx.o	a717454f0ff829aa
+3	2886	1784662405167739021	CMakeFiles/lpbf_mesh.dir/src/amr.cxx.o	78ef20717574c141
+2887	4119	1784662406399740276	CMakeFiles/lpbf_mesh.dir/src/vtk_output.cxx.o	6457395115a7b02
+2326	5237	1784662407515741408	CMakeFiles/lpbf_mesh.dir/src/conduction.cxx.o	c681fb5d19b56676
+5237	5417	1784662407695741590	lpbf_mesh	157c1e52a70ba731

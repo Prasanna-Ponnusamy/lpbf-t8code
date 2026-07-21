@@ -1,0 +1,3 @@
+/home/prasa/lpbf-t8code/build/CMakeFiles/lpbf_mesh.dir
+/home/prasa/lpbf-t8code/build/CMakeFiles/edit_cache.dir
+/home/prasa/lpbf-t8code/build/CMakeFiles/rebuild_cache.dir
