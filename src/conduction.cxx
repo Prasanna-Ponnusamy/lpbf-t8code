@@ -737,26 +737,55 @@ int apply_adaptive_conduction(
           );
 
       const double old_temperature =
-          get_cell(
-              data,
-              cell.local_index
-          ).temperature;
+    get_cell(
+        data,
+        cell.local_index
+    ).temperature;
 
-      const double thermal_mass =
-          material_density(
-              cell.material
-          ) *
-          sensible_specific_heat(
-              cell.material,
-              old_temperature
-          ) *
-          cell.volume;
+const double density =
+    material_density(
+        cell.material
+    );
 
-      updated_temperature[index] =
-          old_temperature +
-          substep *
-          power[index] /
-          thermal_mass;
+/*
+ * Convert old temperature to specific enthalpy.
+ */
+const double old_specific_enthalpy =
+    sensible_specific_enthalpy(
+        cell.material,
+        old_temperature
+    );
+
+/*
+ * Conductive energy received by this cell.
+ *
+ * power  : W
+ * power*dt : J
+ *
+ * Divide by mass to obtain J/kg.
+ */
+const double specific_enthalpy_increment =
+    (
+        power[index] *
+        substep
+    ) /
+    (
+        density *
+        cell.volume
+    );
+
+const double new_specific_enthalpy =
+    old_specific_enthalpy +
+    specific_enthalpy_increment;
+
+/*
+ * Convert back to temperature.
+ */
+updated_temperature[index] =
+    temperature_from_specific_enthalpy(
+        cell.material,
+        new_specific_enthalpy
+    );
     }
 
     for (const LeafGeometry& cell :

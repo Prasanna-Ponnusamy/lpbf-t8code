@@ -20,3 +20,6 @@ double sensible_specific_heat(
 double sensible_specific_enthalpy(
     MaterialType material,
     double temperature);
+    double temperature_from_specific_enthalpy(
+    MaterialType material,
+    double enthalpy);

@@ -93,3 +93,52 @@ double sensible_specific_enthalpy(
 
   return enthalpy;
 }
+double temperature_from_specific_enthalpy(
+    const MaterialType material,
+    const double target_enthalpy)
+{
+  constexpr double reference_temperature =
+      293.15;
+
+  double lower =
+      reference_temperature;
+
+  double upper =
+      3000.0;
+
+  if (target_enthalpy <= 0.0) {
+    const double cp =
+        material == MaterialType::Powder
+            ? 650.0
+            : 600.0;
+
+    return reference_temperature +
+        target_enthalpy / cp;
+  }
+
+  for (int iteration = 0;
+       iteration < 60;
+       ++iteration) {
+    const double middle =
+        0.5 * (lower + upper);
+
+    const double enthalpy =
+        sensible_specific_enthalpy(
+            material,
+            middle
+        );
+
+    if (enthalpy <
+        target_enthalpy) {
+      lower =
+          middle;
+    }
+    else {
+      upper =
+          middle;
+    }
+  }
+
+  return 0.5 *
+      (lower + upper);
+}
