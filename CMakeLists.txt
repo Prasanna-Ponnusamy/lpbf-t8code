@@ -16,6 +16,7 @@ add_executable(lpbf_mesh
     src/laser.cxx
     src/conduction.cxx
     src/vtk_output.cxx
+    src/verification.cxx
 )
 
 target_include_directories(lpbf_mesh

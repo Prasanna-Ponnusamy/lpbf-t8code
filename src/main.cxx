@@ -1,7 +1,9 @@
 #include "amr.hxx"
 #include "conduction.hxx"
 #include "laser.hxx"
+#include "material.hxx"
 #include "simulation_data.hxx"
+#include "verification.hxx"
 #include "vtk_output.hxx"
 
 #include <t8.h>
@@ -247,6 +249,80 @@ int main(
   double last_stable_conduction_step =
       time_step;
 
+  const EnergyState initial_energy_state =
+      calculate_energy_state(
+          forest,
+          scheme,
+          data,
+          domain_size,
+          substrate_height
+      );
+
+  const double initial_thermal_energy =
+      initial_energy_state.thermal_energy;
+
+  double cumulative_source_energy =
+      0.0;
+
+  double cumulative_actual_laser_energy =
+      0.0;
+
+  double cumulative_amr_energy_error =
+      0.0;
+
+  double cumulative_conduction_energy_error =
+      0.0;
+
+  t8_global_productionf(
+      "[ENERGY] Initial: "
+      "E=%.12e J, "
+      "volume=%.12e m^3\n",
+      initial_thermal_energy,
+      initial_energy_state.total_volume
+  );
+  {
+    constexpr double temperatures[] = {
+        293.15,
+        500.0,
+        1000.0,
+        1500.0,
+        2500.0
+    };
+
+    t8_global_productionf(
+        "\n[ENTHALPY TEST]\n"
+    );
+
+    for (const double temperature :
+         temperatures) {
+      const double enthalpy =
+          sensible_specific_enthalpy(
+              MaterialType::Substrate,
+              temperature
+          );
+
+      const double recovered_temperature =
+          temperature_from_specific_enthalpy(
+              MaterialType::Substrate,
+              enthalpy
+          );
+
+      t8_global_productionf(
+          "T=%8.2f K  "
+          "h=%12.3f J/kg  "
+          "Recovered=%8.2f K  "
+          "Error=%+.9e K\n",
+          temperature,
+          enthalpy,
+          recovered_temperature,
+          recovered_temperature -
+              temperature
+      );
+    }
+
+    t8_global_productionf("\n");
+  }
+
   for (int step = 0;
        step <= number_of_time_steps;
        ++step) {
@@ -271,6 +347,18 @@ int main(
             laser_start_x
         ) *
         scan_fraction;
+
+    /*
+     * Record the thermal energy before changing the mesh.
+     */
+    const EnergyState energy_before_amr =
+        calculate_energy_state(
+            forest,
+            scheme,
+            data,
+            domain_size,
+            substrate_height
+        );
 
     /*
      * The adaptation callback reads the requested new laser
@@ -319,6 +407,22 @@ int main(
         forest,
         replace_temperature
     );
+
+    const EnergyState energy_after_amr =
+        calculate_energy_state(
+            forest_new,
+            scheme,
+            new_data,
+            domain_size,
+            substrate_height
+        );
+
+    const double amr_energy_error =
+        energy_after_amr.thermal_energy -
+        energy_before_amr.thermal_energy;
+
+    cumulative_amr_energy_error +=
+        amr_energy_error;
 
     sc_array_destroy(
         data->element_data
@@ -441,12 +545,56 @@ int main(
       break;
     }
 
+    /*
+     * Expected laser energy from integrating the source over
+     * the current adaptive mesh and this time step.
+     */
+    const double expected_laser_energy =
+        calculate_laser_source_energy(
+            forest,
+            scheme,
+            data,
+            domain_size,
+            time_step
+        );
+
+    const EnergyState energy_before_laser =
+        calculate_energy_state(
+            forest,
+            scheme,
+            data,
+            domain_size,
+            substrate_height
+        );
+
     apply_laser_heating(
         forest,
         data,
         time_step,
         substrate_height
     );
+
+    const EnergyState energy_after_laser =
+        calculate_energy_state(
+            forest,
+            scheme,
+            data,
+            domain_size,
+            substrate_height
+        );
+
+    const double actual_laser_energy =
+        energy_after_laser.thermal_energy -
+        energy_before_laser.thermal_energy;
+
+    cumulative_source_energy +=
+        expected_laser_energy;
+
+    cumulative_actual_laser_energy +=
+        actual_laser_energy;
+
+    const EnergyState energy_before_conduction =
+        energy_after_laser;
 
     last_conduction_substeps =
         apply_adaptive_conduction(
@@ -459,7 +607,108 @@ int main(
             substrate_height,
             &last_stable_conduction_step
         );
+
+    const EnergyState energy_after_conduction =
+        calculate_energy_state(
+            forest,
+            scheme,
+            data,
+            domain_size,
+            substrate_height
+        );
+
+    const double conduction_energy_error =
+        energy_after_conduction.thermal_energy -
+        energy_before_conduction.thermal_energy;
+
+    cumulative_conduction_energy_error +=
+        conduction_energy_error;
+
+    if (write_output) {
+      const double running_balance_error =
+          energy_after_conduction.thermal_energy -
+          initial_thermal_energy -
+          cumulative_source_energy;
+
+      t8_global_productionf(
+          "[ENERGY] step=%d, "
+          "AMR=%+.12e J, "
+          "source=%.12e J, "
+          "laser_actual=%.12e J, "
+          "conduction=%+.12e J, "
+          "running_balance=%+.12e J\n",
+          step,
+          amr_energy_error,
+          expected_laser_energy,
+          actual_laser_energy,
+          conduction_energy_error,
+          running_balance_error
+      );
+    }
   }
+
+  const EnergyState final_energy_state =
+      calculate_energy_state(
+          forest,
+          scheme,
+          data,
+          domain_size,
+          substrate_height
+      );
+
+  const double final_balance_error =
+      final_energy_state.thermal_energy -
+      initial_thermal_energy -
+      cumulative_source_energy;
+
+  const double laser_discretization_error =
+      cumulative_actual_laser_energy -
+      cumulative_source_energy;
+
+  const double reconstructed_final_change =
+      cumulative_actual_laser_energy +
+      cumulative_amr_energy_error +
+      cumulative_conduction_energy_error;
+
+  const double reconstruction_error =
+      (
+          final_energy_state.thermal_energy -
+          initial_thermal_energy
+      ) -
+      reconstructed_final_change;
+
+  const double relative_balance_error =
+      cumulative_source_energy != 0.0
+          ? 100.0 *
+            final_balance_error /
+            cumulative_source_energy
+          : 0.0;
+
+  t8_global_productionf(
+      "\n"
+      "[ENERGY] Final summary\n"
+      "[ENERGY] Initial thermal energy = %.12e J\n"
+      "[ENERGY] Final thermal energy   = %.12e J\n"
+      "[ENERGY] Integrated source      = %.12e J\n"
+      "[ENERGY] Actual laser increase  = %.12e J\n"
+      "[ENERGY] Laser mismatch         = %+.12e J\n"
+      "[ENERGY] Cumulative AMR error   = %+.12e J\n"
+      "[ENERGY] Cumulative cond. error = %+.12e J\n"
+      "[ENERGY] Reconstruction error   = %+.12e J\n"
+      "[ENERGY] Final balance error    = %+.12e J\n"
+      "[ENERGY] Relative balance error = %+.12e %%\n"
+      "\n",
+      initial_thermal_energy,
+      final_energy_state.thermal_energy,
+      cumulative_source_energy,
+      cumulative_actual_laser_energy,
+      laser_discretization_error,
+      cumulative_amr_energy_error,
+      cumulative_conduction_energy_error,
+      reconstruction_error,
+      final_balance_error,
+      relative_balance_error
+  );
 
   sc_array_destroy(
       data->element_data

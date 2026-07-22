@@ -155,22 +155,41 @@ void apply_laser_heating(
               material
           );
 
-      const double heat_capacity =
-          sensible_specific_heat(
+      T8_ASSERT(
+          density > 0.0
+      );
+
+      /*
+       * Conservative laser update in specific-enthalpy space.
+       *
+       * The volumetric source has units W/m^3 = J/(m^3 s).
+       *
+       * Therefore:
+       *
+       *   Δh = source * Δt / ρ
+       *
+       * where Δh has units J/kg.
+       */
+      const double old_specific_enthalpy =
+          sensible_specific_enthalpy(
               material,
               cell.temperature
           );
 
-      const double heating_rate =
-          source /
-          (
-              density *
-              heat_capacity
-          );
+      const double specific_enthalpy_increment =
+          source *
+          time_step /
+          density;
 
-      cell.temperature +=
-          time_step *
-          heating_rate;
+      const double new_specific_enthalpy =
+          old_specific_enthalpy +
+          specific_enthalpy_increment;
+
+      cell.temperature =
+          temperature_from_specific_enthalpy(
+              material,
+              new_specific_enthalpy
+          );
 
       set_cell(
           data,
@@ -187,5 +206,3 @@ void apply_laser_heating(
       )
   );
 }
-
-

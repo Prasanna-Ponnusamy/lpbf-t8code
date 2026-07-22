@@ -12,3 +12,14 @@ double material_density(
 double sensible_specific_heat(
     MaterialType material,
     double temperature);
+
+/*
+ * Sensible specific enthalpy relative to 293.15 K.
+ * Unit: J/kg.
+ */
+double sensible_specific_enthalpy(
+    MaterialType material,
+    double temperature);
+    double temperature_from_specific_enthalpy(
+    MaterialType material,
+    double enthalpy);
