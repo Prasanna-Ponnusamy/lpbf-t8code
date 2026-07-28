@@ -16,3 +16,9 @@ build.ninja
 
 build/
 output/
+
+# Mesh convergence outputs
+mesh-study-results/*/lpbf_*
+mesh-study-results/*/*.vtu
+mesh-study-results/*/*.pvtu
+mesh-study-results/*/run.log

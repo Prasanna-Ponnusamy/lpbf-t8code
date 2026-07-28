@@ -193,9 +193,28 @@ double calculate_laser_source_energy(
               domain_size
           );
 
+       const int level =
+          scheme->element_get_level(
+              T8_ECLASS_HEX,
+              element
+          );
+
+      const double divisor =
+          std::ldexp(
+              1.0,
+              level
+          );
+
+      const std::array<double, 3> cell_size = {
+          domain_size[0] / divisor,
+          domain_size[1] / divisor,
+          domain_size[2] / divisor
+      };
+
       const double source =
-          gaussian_volumetric_source(
+          cell_average_laser_source(
               centroid,
+              cell_size,
               data
           );
 
