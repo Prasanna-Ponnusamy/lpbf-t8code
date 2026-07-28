@@ -567,11 +567,13 @@ int main(
             substrate_height
         );
 
-    apply_laser_heating(
+     apply_laser_heating(
         forest,
+        scheme,
         data,
         time_step,
-        substrate_height
+        substrate_height,
+        domain_size
     );
 
     const EnergyState energy_after_laser =

@@ -4,11 +4,43 @@
 #include "material.hxx"
 
 #include <t8_forest/t8_forest_geometrical.h>
+#include <t8_schemes/t8_default/t8_default.hxx>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 
+namespace
+{
+
+std::array<double, 3> element_size(
+    const t8_scheme* scheme,
+    const t8_element_t* element,
+    const std::array<double, 3>& domain_size)
+{
+  const int level =
+      scheme->element_get_level(
+          T8_ECLASS_HEX,
+          element
+      );
+
+  const double divisor =
+      std::ldexp(
+          1.0,
+          level
+      );
+
+  return {
+      domain_size[0] / divisor,
+      domain_size[1] / divisor,
+      domain_size[2] / divisor
+  };
+}
+
+} // namespace
+
 double gaussian_volumetric_source(
-    const double centroid[3],
+    const double position[3],
     const SimulationData* data)
 {
   constexpr double pi =
@@ -31,11 +63,11 @@ double gaussian_volumetric_source(
       absorptivity;
 
   const double dx =
-      centroid[0] -
+      position[0] -
       data->laser_x;
 
   const double dy =
-      centroid[1] -
+      position[1] -
       data->laser_y;
 
   const double radial_distance_squared =
@@ -46,7 +78,7 @@ double gaussian_volumetric_source(
       std::max(
           0.0,
           data->laser_z -
-          centroid[2]
+          position[2]
       );
 
   /*
@@ -83,11 +115,78 @@ double gaussian_volumetric_source(
       );
 }
 
+double cell_average_laser_source(
+    const double centroid[3],
+    const std::array<double, 3>& cell_size,
+    const SimulationData* data)
+{
+  /*
+   * Two-point Gauss-Legendre coordinates on [-1, 1]:
+   *
+   *     xi = +/- 1 / sqrt(3)
+   *
+   * Mapping to a physical cell of width Delta gives:
+   *
+   *     xq = xc +/- Delta / (2 sqrt(3))
+   *
+   * All eight quadrature weights are equal. Dividing their
+   * sum by eight gives the cell-average source.
+   */
+  constexpr double inverse_sqrt_three =
+      0.57735026918962576451;
+
+  constexpr double quadrature_coordinates[2] = {
+      -inverse_sqrt_three,
+      inverse_sqrt_three
+  };
+
+  double source_sum =
+      0.0;
+
+  for (const double xi :
+       quadrature_coordinates) {
+    for (const double eta :
+         quadrature_coordinates) {
+      for (const double zeta :
+           quadrature_coordinates) {
+
+        const double quadrature_position[3] = {
+            centroid[0] +
+                0.5 *
+                cell_size[0] *
+                xi,
+
+            centroid[1] +
+                0.5 *
+                cell_size[1] *
+                eta,
+
+            centroid[2] +
+                0.5 *
+                cell_size[2] *
+                zeta
+        };
+
+        source_sum +=
+            gaussian_volumetric_source(
+                quadrature_position,
+                data
+            );
+      }
+    }
+  }
+
+  return source_sum /
+      8.0;
+}
+
 void apply_laser_heating(
     t8_forest_t forest,
+    const t8_scheme* scheme,
     SimulationData* data,
     const double time_step,
-    const double substrate_height)
+    const double substrate_height,
+    const std::array<double, 3>& domain_size)
 {
   const t8_locidx_t number_of_local_trees =
       t8_forest_get_num_local_trees(
@@ -132,6 +231,13 @@ void apply_laser_heating(
           centroid
       );
 
+      const std::array<double, 3> cell_size =
+          element_size(
+              scheme,
+              element,
+              domain_size
+          );
+
       CellData cell =
           get_cell(
               data,
@@ -145,8 +251,9 @@ void apply_laser_heating(
           );
 
       const double source =
-          gaussian_volumetric_source(
+          cell_average_laser_source(
               centroid,
+              cell_size,
               data
           );
 
@@ -160,15 +267,9 @@ void apply_laser_heating(
       );
 
       /*
-       * Conservative laser update in specific-enthalpy space.
+       * Conservative laser update in specific-enthalpy space:
        *
-       * The volumetric source has units W/m^3 = J/(m^3 s).
-       *
-       * Therefore:
-       *
-       *   Δh = source * Δt / ρ
-       *
-       * where Δh has units J/kg.
+       *     Delta h = q_average Delta t / rho
        */
       const double old_specific_enthalpy =
           sensible_specific_enthalpy(
