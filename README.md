@@ -5,15 +5,17 @@
 [![t8code](https://img.shields.io/badge/t8code-4.x-orange.svg)]
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)]
 
+---
+
 ## Overview
 
-LPBF-AMR is a research-oriented finite-volume simulation framework for Laser Powder Bed Fusion (LPBF) built on the **t8code adaptive mesh refinement (AMR)** library.
+**LPBF-AMR** is a research-oriented finite-volume simulation framework for **Laser Powder Bed Fusion (LPBF)** built on the **t8code Adaptive Mesh Refinement (AMR)** library.
 
-The solver models transient laser heating of a powder layer using adaptive Cartesian meshes and conservative energy integration. The implementation focuses on numerical accuracy, reproducibility, and scalable scientific computing.
+The solver models transient laser heating of a powder layer using dynamically adaptive Cartesian meshes with conservative energy integration. The implementation emphasizes numerical accuracy, reproducibility, and scalable scientific computing.
 
-Current capabilities include
+### Current Capabilities
 
-- Adaptive mesh refinement (AMR)
+- Adaptive Mesh Refinement (AMR)
 - Conservative finite-volume heat conduction
 - Gaussian volumetric laser heat source
 - Temperature-dependent thermophysical properties
@@ -29,106 +31,134 @@ Current capabilities include
 
 ## Adaptive Mesh Refinement
 
-The mesh dynamically follows the moving laser using t8code.
+The computational mesh dynamically follows the moving laser using **t8code**.
 
-Current refinement criteria include
+Current refinement criteria include:
 
-- Distance to laser beam
+- Distance to the laser beam
 - Temperature threshold
 
-The mesh is refined near the melt region while coarse cells are maintained elsewhere to reduce computational cost.
+Cells are refined only in regions requiring high spatial resolution while coarse cells are maintained elsewhere, significantly reducing computational cost.
 
 ---
 
-## Conservative Energy Formulation
+## Energy-Conservative Enthalpy Formulation
 
-The solver performs all laser heating updates in **specific enthalpy space**
+Laser heating is integrated in **specific enthalpy space** rather than by directly updating the temperature.
 
-\[
+For a volumetric heat source \(Q\) (W/m³), the specific enthalpy increment is
+
+```math
 \Delta h = \frac{Q\,\Delta t}{\rho}
-\]
-
-Temperature is recovered through inversion of the enthalpy function.
-
-This guarantees
-
-- exact laser energy integration
-- conservative AMR transfer
-- negligible global energy error
-
-Typical verification result
-
-```
-Relative balance error
-
-≈ 5×10⁻¹² %
 ```
 
-which is close to machine precision.
+where
+
+- **Q** — volumetric laser heat source (W/m³)
+- **Δt** — timestep (s)
+- **ρ** — material density (kg/m³)
+- **Δh** — increase in specific enthalpy (J/kg)
+
+The temperature is recovered by inverting the material enthalpy relation
+
+```math
+T = h^{-1}(h)
+```
+
+using
+
+```cpp
+temperature_from_specific_enthalpy(...)
+```
+
+This conservative formulation guarantees that the energy added to each control volume is exactly equal to the integrated laser energy, even with temperature-dependent material properties.
+
+Consequently, the solver provides
+
+- Exact laser energy integration
+- Conservative AMR transfer
+- Machine-precision global energy conservation
+
+### Typical Verification Result
+
+```text
+Final thermal energy   = 3.148918530031e-01 J
+Integrated source      = 3.148918530031e-01 J
+Actual laser increase  = 3.148918530030e-01 J
+
+Relative balance error = -3.30 × 10⁻¹² %
+```
 
 ---
 
 ## Heat Conduction
 
-- Explicit finite-volume conduction
+Current implementation includes
+
+- Explicit finite-volume heat conduction
 - Temperature-dependent thermal conductivity
 - Temperature-dependent heat capacity
-- Stable subcycled conduction timestep
+- Stable conduction subcycling
 
 ---
 
 ## Material Model
 
-Current implementation includes
+The current material model includes
 
-- substrate material
-- powder material
+### Substrate
 
-with
+- Density
+- Temperature-dependent heat capacity
+- Sensible enthalpy
 
-- density
-- heat capacity
-- sensible enthalpy
+### Powder
 
-Future versions will include
+- Density
+- Temperature-dependent heat capacity
+- Sensible enthalpy
 
-- latent heat
-- phase change
-- radiation losses
-- convection boundary conditions
+Planned extensions include
+
+- Latent heat
+- Phase change
+- Radiation losses
+- Convective boundary conditions
 
 ---
 
 # Verification
 
-The solver contains built-in verification tools.
+The solver contains several built-in verification tools.
 
 Current verification includes
 
-- energy conservation
-- laser source integration
-- enthalpy inversion
-- AMR transfer verification
-- mesh convergence studies
+- Energy conservation
+- Laser source integration
+- Enthalpy inversion
+- Conservative AMR transfer
+- Mesh convergence studies
 
-Example energy report
+Example verification output
 
-```
+```text
 Final thermal energy   = 3.148918530031e-01 J
 Integrated source      = 3.148918530031e-01 J
 Actual laser increase  = 3.148918530030e-01 J
 
-Relative balance error = -3.30×10⁻¹² %
+Relative balance error = -3.30 × 10⁻¹² %
 ```
+
+This corresponds to machine-precision global energy conservation.
 
 ---
 
 # Mesh Convergence
 
-Uniform mesh verification
+Uniform mesh convergence study
 
-| Level | Cells | Tmax (K) |
-|-------:|-------:|---------:|
+| Level | Cells | Maximum Temperature (K) |
+|------:|------:|------------------------:|
 | 3 | 512 | 824 |
 | 4 | 4096 | 1201 |
 | 5 | 32768 | 1411 |
@@ -140,12 +170,17 @@ The solution approaches mesh independence as the mesh is refined.
 
 # Repository Structure
 
-```
+```text
 lpbf-t8code
 │
 ├── src/
-│
-├── output/
+│   ├── main.cxx
+│   ├── amr.cxx
+│   ├── laser.cxx
+│   ├── conduction.cxx
+│   ├── material.cxx
+│   ├── verification.cxx
+│   └── vtk_output.cxx
 │
 ├── scripts/
 │   ├── extract_results.py
@@ -153,12 +188,10 @@ lpbf-t8code
 │   ├── run_cases.py
 │   └── paraview/
 │
+├── output/
 ├── figures/
-│
-├── results/
-│
-├── tables/
-│
+├── mesh-study-results/
+├── build/
 └── CMakeLists.txt
 ```
 
@@ -166,7 +199,7 @@ lpbf-t8code
 
 # Building
 
-Requirements
+## Requirements
 
 - C++20
 - MPI
@@ -210,9 +243,9 @@ mpirun -np 8 ./build/lpbf_mesh
 
 # Visualization
 
-VTK output can be opened directly in ParaView.
+Simulation results are written in VTK format and can be opened directly in **ParaView**.
 
-Publication-quality figures can be generated automatically
+Publication-quality figures can be generated using
 
 ```bash
 pvpython scripts/paraview/render_publication.py
@@ -222,13 +255,13 @@ pvpython scripts/paraview/render_publication.py
 
 # Automated Workflow
 
-Run all benchmark cases
+Run benchmark cases
 
 ```bash
 python scripts/run_cases.py
 ```
 
-Generate plots
+Generate convergence plots
 
 ```bash
 python scripts/make_plots.py
@@ -244,61 +277,62 @@ python scripts/extract_results.py
 
 # Numerical Methods
 
-- Finite Volume Method
+- Cell-centered finite-volume method
 - Explicit Euler time integration
-- Conservative AMR prolongation/restriction
-- Enthalpy formulation
+- Conservative AMR prolongation and restriction
+- Enthalpy-based laser energy integration
 - Temperature-dependent material properties
+- Adaptive mesh refinement with t8code
 
 ---
 
 # Current Status
 
-Implemented
+## Implemented
 
 - ✔ Adaptive mesh refinement
 - ✔ Conservative AMR transfer
-- ✔ Conservative laser integration
-- ✔ Energy verification
+- ✔ Conservative laser energy integration
+- ✔ Energy conservation verification
 - ✔ Mesh convergence studies
 - ✔ Automated plotting
-- ✔ ParaView workflow
+- ✔ ParaView visualization workflow
 
-Planned
+## Planned
 
-- Phase change
-- Latent heat
+- Latent heat and phase change
 - Melt pool tracking
 - Radiation boundary conditions
 - Convective boundary conditions
-- Implicit conduction
+- Implicit heat conduction
 - Parallel scaling studies
-- Adaptive timestep control
+- Adaptive time stepping
+- Multi-layer LPBF simulation
 
 ---
 
 # Citation
 
-If you use this software in scientific work, please cite
+If you use this software in scientific work, please cite this repository.
 
-```
-(Repository citation to be added after publication.)
+```text
+Citation information will be added after publication.
 ```
 
 ---
 
 # License
 
-MIT License
+This project is distributed under the **MIT License**.
 
 ---
 
 # Acknowledgements
 
-This project is built on
+This project is built on the following open-source libraries:
 
-- t8code
-- p4est
-- libsc
+- **t8code**
+- **p4est**
+- **libsc**
 
-and is developed as part of ongoing research in adaptive numerical methods for Laser Powder Bed Fusion.
+The software is being developed as part of ongoing research into adaptive numerical methods for Laser Powder Bed Fusion and high-performance scientific computing.
